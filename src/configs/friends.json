@@ -46,5 +46,13 @@
     "description": "人生如逆旅，我亦是行人。",
     "link": "https://www.ershiliu.com/",
     "image": "https://cdn.ershiliu.com/tx.jpeg"
+  },
+  {
+    "name": "北海北",
+    "description": "北海虽赊，扶摇可接",
+    "link": "https://beihaibei.com",
+    "owner": "SeaNorth",
+    "image": "https://beihaibei.com/wp-content/uploads/2026/12/owner-avatar.jpg",
+    "color": "#b5b5b5"
   }
 ]
