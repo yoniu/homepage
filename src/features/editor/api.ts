@@ -65,7 +65,7 @@ export async function getClientIp() {
 }
 
 export function uploadFile(formData: FormData, options?: AxiosRequestConfig<FormData>) {
-  return api.put<EditorFileItem>('/file/upload', formData, options);
+  return api.put<EditorFileItem, FormData>('/file/upload', formData, options);
 }
 
 export function deleteFile(id: number) {
