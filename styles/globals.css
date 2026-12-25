@@ -83,6 +83,8 @@
 @layer utilities {
   /* Ant Design 风格细滚动条：细、圆角、轨道透明，悬停加深 */
   .antd-scrollbar {
+    /* 预留滚动条槽位，内容多少变化时不挤压布局 */
+    scrollbar-gutter: stable;
     scrollbar-width: thin;
     scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
   }
