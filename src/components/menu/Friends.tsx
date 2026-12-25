@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 function Friend_Item(item: ILink) {
   return (
-    <a className="flex items-center hover:bg-gray-300 rounded px-3 py-2 -mx-3 space-x-2 transition-all" href={item.link} key={item.name} target="_blank" rel="noreferrer">
+    <a className="flex items-center hover:bg-gray-300 rounded px-3 py-2 space-x-2 transition-all" href={item.link} key={item.name} target="_blank" rel="noreferrer">
       <img className="rounded w-6" src={item.image} alt={item.name} />
       <span className="text-sm">{ item.name }</span>
     </a>
@@ -24,40 +24,28 @@ function Friend_Item(item: ILink) {
 
 export default function Friends({ className }: { className?: string }) {
   const [collapsed, setCollapsed] = useState(false)
-  const [overflowHidden, setOverflowHidden] = useState(false)
-
-  const handleToggle = () => {
-    if (!collapsed) {
-      // 即将收起，先加 overflow-hidden
-      setOverflowHidden(true)
-    }
-    setCollapsed(!collapsed)
-  }
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className={cn("flex min-h-0 flex-col space-y-2", className)}>
       <button
-        className="flex items-center space-x-1 text-xs leading-none opacity-60 hover:opacity-100 transition-all"
-        onClick={handleToggle}
+        className="flex shrink-0 items-center space-x-1 text-xs leading-none opacity-60 hover:opacity-100 transition-all"
+        onClick={() => setCollapsed(!collapsed)}
       >
         <span>Links</span>
         {collapsed ? <DownOutlined className="text-[10px]" /> : <UpOutlined className="text-[10px]" />}
       </button>
       <div
         className={cn(
-          "transition-all duration-300 ease-in-out",
-          overflowHidden && "overflow-hidden",
-          collapsed ? "max-h-0 opacity-0" : "max-h-96 opacity-100"
+          // -mx-3 把滚动区撑进卡片 padding，承接原来友链项 -mx-3 的悬停边框，
+          // 避免 overflow 把悬停背景左右裁掉、压到滚动条下
+          "-mx-3 transition-opacity duration-300 ease-in-out",
+          collapsed
+            ? "h-0 overflow-hidden opacity-0"
+            : "antd-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto opacity-100"
         )}
-        onTransitionEnd={() => {
-          if (collapsed) {
-            setOverflowHidden(true)
-          } else {
-            setOverflowHidden(false)
-          }
-        }}
       >
-        <div className="flex flex-col">
+        {/* pr-1 给悬停背景和滚动条之间留 4px，圆角完整露出 */}
+        <div className="flex flex-col pr-1">
           {
             friend_links.map((link: ILink) => {
               return Friend_Item(link)

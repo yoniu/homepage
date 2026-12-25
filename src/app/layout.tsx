@@ -8,6 +8,7 @@ import { StateProvider as UserStateProvider } from '@/src/stores/user';
 import { StateProvider as EditorStateProvider } from '@/src/stores/editor';
 import { StateProvider as EditorMomentProvider } from '@/src/stores/moment';
 import V6Analyze from '@/src/components/analyze/V6'
+import { ChristmasSnow } from '@/src/components/christmas'
 
 export const metadata = {
   title: '油油',
@@ -51,6 +52,7 @@ export default function RootLayout({
             </App>
           </ConfigProvider>
         </AntdRegistry>
+        <ChristmasSnow />
         <V6Analyze />
       </body>
     </html>
