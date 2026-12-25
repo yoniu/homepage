@@ -17,6 +17,34 @@ import { useStateContext as useMomentStateContext } from '@/src/stores/moment';
 
 import MomentAudioControl from './MomentAudioControl';
 
+/**
+ * 滚轮事件是否来自不该切换 moment 的区域：
+ * 左侧栏（友情链接等）或任意可滚动元素内部。
+ * 这些区域的滚轮应留给它们自己滚动，不触发切换。
+ */
+function shouldIgnoreWheel(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) {
+    return false;
+  }
+
+  if (target.closest('[data-sidebar]')) {
+    return true;
+  }
+
+  let el: Element | null = target;
+  while (el && el !== document.body && el !== document.documentElement) {
+    if (el instanceof HTMLElement && el.scrollHeight > el.clientHeight + 1) {
+      const overflowY = window.getComputedStyle(el).overflowY;
+      if (overflowY === 'auto' || overflowY === 'scroll') {
+        return true;
+      }
+    }
+    el = el.parentElement;
+  }
+
+  return false;
+}
+
 export default function MomentFeedControls() {
   const { state, dispatch } = useMomentStateContext();
 
@@ -45,6 +73,10 @@ export default function MomentFeedControls() {
       if (
         document.getElementById('text-item')?.contains(event.target as Node)
       ) {
+        return;
+      }
+
+      if (shouldIgnoreWheel(event.target)) {
         return;
       }
 

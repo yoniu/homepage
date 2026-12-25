@@ -19,7 +19,7 @@ export default function Menu() {
   }
 
   return (
-    <div className={
+    <div data-sidebar className={
       cn(
         "absolute top-0 left-0 w-full bg-[#f3f4f6] sm:relative sm:w-[20%] h-full p-4 sm:translate-x-0 transition-all z-50",
         state.menuShow ? '  translate-x-0' : '-translate-x-full transition-all'
