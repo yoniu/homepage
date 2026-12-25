@@ -79,3 +79,25 @@
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
+
+@layer utilities {
+  /* Ant Design 风格细滚动条：细、圆角、轨道透明，悬停加深 */
+  .antd-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
+  }
+  .antd-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .antd-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .antd-scrollbar::-webkit-scrollbar-thumb {
+    background-color: rgba(0, 0, 0, 0.18);
+    border-radius: 999px;
+  }
+  .antd-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(0, 0, 0, 0.32);
+  }
+}

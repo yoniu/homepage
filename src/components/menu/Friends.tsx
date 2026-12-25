@@ -24,38 +24,23 @@ function Friend_Item(item: ILink) {
 
 export default function Friends({ className }: { className?: string }) {
   const [collapsed, setCollapsed] = useState(false)
-  const [overflowHidden, setOverflowHidden] = useState(false)
-
-  const handleToggle = () => {
-    if (!collapsed) {
-      // 即将收起，先加 overflow-hidden
-      setOverflowHidden(true)
-    }
-    setCollapsed(!collapsed)
-  }
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className={cn("flex min-h-0 flex-col space-y-2", className)}>
       <button
-        className="flex items-center space-x-1 text-xs leading-none opacity-60 hover:opacity-100 transition-all"
-        onClick={handleToggle}
+        className="flex shrink-0 items-center space-x-1 text-xs leading-none opacity-60 hover:opacity-100 transition-all"
+        onClick={() => setCollapsed(!collapsed)}
       >
         <span>Links</span>
         {collapsed ? <DownOutlined className="text-[10px]" /> : <UpOutlined className="text-[10px]" />}
       </button>
       <div
         className={cn(
-          "transition-all duration-300 ease-in-out",
-          overflowHidden && "overflow-hidden",
-          collapsed ? "max-h-0 opacity-0" : "max-h-96 opacity-100"
+          "transition-opacity duration-300 ease-in-out",
+          collapsed
+            ? "h-0 overflow-hidden opacity-0"
+            : "antd-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto opacity-100"
         )}
-        onTransitionEnd={() => {
-          if (collapsed) {
-            setOverflowHidden(true)
-          } else {
-            setOverflowHidden(false)
-          }
-        }}
       >
         <div className="flex flex-col">
           {

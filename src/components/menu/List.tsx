@@ -61,7 +61,7 @@ export default function List() {
   );
 
   return (
-    <div className="space-y-2">
+    <div className="shrink-0 space-y-2">
       <h4 className="text-xs leading-none opacity-60">Menu</h4>
       <div className="flex flex-col">
         {navigator.map((item) => (item.type === "link" ? linkItem(item) : aItem(item)))}

@@ -5,7 +5,7 @@ import { SantaHat } from "@/src/components/christmas";
  */
 export default function Author() {
   return (
-    <div className="flex items-center space-x-2">
+    <div className="flex shrink-0 items-center space-x-2">
       <div className="relative shrink-0">
         <img className="w-12 rounded-full" src="https://p2.music.126.net/cPyfIo_ZV6lfQnZa7J-HOg==/109951165991680568.jpg" alt="Author" />
         <SantaHat />

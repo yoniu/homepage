@@ -121,7 +121,7 @@ export function ChristmasLights() {
       aria-hidden="true"
       viewBox="0 0 200 22"
       preserveAspectRatio="none"
-      className="pointer-events-none absolute left-3 right-3 top-0 h-[22px] w-[calc(100%-24px)]"
+      className="pointer-events-none absolute left-0 right-0 top-0 h-[22px] w-full"
     >
       <path d="M0 2 Q 50 16 100 8 T 200 2" fill="none" stroke="rgba(120,113,108,0.45)" strokeWidth="1" />
       {BULBS.map((p, i) => {
