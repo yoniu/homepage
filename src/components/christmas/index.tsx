@@ -18,7 +18,9 @@ export function useIsChristmas() {
   return isChristmas;
 }
 
-/** 全站细雪：小、慢、低密度，不挡点击；尊重 prefers-reduced-motion。 */
+/** 顶部带状雪：Threads 式星形雪花，只在页面最顶部飘落一小段就淡出。 */
+const SNOW_BAND_HEIGHT = 132;
+
 export function ChristmasSnow() {
   const isChristmas = useIsChristmas();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -33,60 +35,104 @@ export function ChristmasSnow() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     let width = 0;
-    let height = 0;
     let raf = 0;
 
-    type Flake = { x: number; y: number; r: number; speed: number; sway: number; phase: number; alpha: number };
+    type Flake = {
+      x: number;
+      y: number;
+      /** 半径 2–7px，即直径 4–14px */
+      r: number;
+      speed: number;
+      sway: number;
+      phase: number;
+      alpha: number;
+      rotation: number;
+      rotationSpeed: number;
+      /** 飘到这个高度就淡出消失（带内 70–120px） */
+      maxY: number;
+      /** 少数大而模糊的雪花，做出景深 */
+      blurred: boolean;
+      /** 浅底上混一点蓝灰，纯白会看不见 */
+      tinted: boolean;
+    };
     let flakes: Flake[] = [];
+
+    const spawn = (anywhere: boolean): Flake => {
+      const blurred = Math.random() < 0.18;
+      return {
+        x: Math.random() * width,
+        y: anywhere ? Math.random() * SNOW_BAND_HEIGHT * 0.8 : -8 - Math.random() * 10,
+        r: blurred ? 5 + Math.random() * 2 : 2 + Math.random() * 4,
+        speed: 0.12 + Math.random() * 0.33,
+        sway: 0.2 + Math.random() * 0.5,
+        phase: Math.random() * Math.PI * 2,
+        alpha: blurred ? 0.16 + Math.random() * 0.18 : 0.3 + Math.random() * 0.45,
+        rotation: Math.random() * Math.PI,
+        rotationSpeed: (Math.random() - 0.5) * 0.004,
+        maxY: 70 + Math.random() * 50,
+        blurred,
+        tinted: Math.random() < 0.55,
+      };
+    };
 
     const resize = () => {
       width = window.innerWidth;
-      height = window.innerHeight;
       canvas.width = width * dpr;
-      canvas.height = height * dpr;
+      canvas.height = SNOW_BAND_HEIGHT * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.min(90, Math.floor(width / 16));
-      flakes = Array.from({ length: count }, () => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        r: 1 + Math.random() * 2.2,
-        speed: 0.25 + Math.random() * 0.55,
-        sway: 0.3 + Math.random() * 0.7,
-        phase: Math.random() * Math.PI * 2,
-        alpha: 0.45 + Math.random() * 0.45,
-      }));
+      const count = Math.min(42, Math.floor(width / 36));
+      flakes = Array.from({ length: count }, () => spawn(true));
     };
 
     const drawFlake = (f: Flake) => {
+      // 顶部淡入、接近 maxY 时淡出，不留硬切边
+      const fadeIn = Math.min(1, Math.max(0, (f.y + 8) / 18));
+      const fadeOut = Math.min(1, Math.max(0, (f.maxY - f.y) / 36));
+      const alpha = f.alpha * fadeIn * fadeOut;
+      if (alpha <= 0.01) return;
+
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.rotation);
+      ctx.lineCap = "round";
+      ctx.lineWidth = Math.max(1, f.r * 0.32);
+      ctx.strokeStyle = f.tinted
+        ? `rgba(148, 163, 184, ${alpha})`
+        : `rgba(255, 255, 255, ${alpha})`;
+      if (f.blurred) {
+        ctx.shadowColor = f.tinted ? "rgba(148, 163, 184, 0.8)" : "rgba(255, 255, 255, 0.9)";
+        ctx.shadowBlur = 6;
+      }
+      // 六角星形：三条线交叉，不是圆点
       ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      // 略带蓝灰的白，落在白卡片上也能看见
-      ctx.fillStyle = `rgba(248, 250, 255, ${f.alpha})`;
-      ctx.shadowColor = "rgba(148, 163, 184, 0.55)";
-      ctx.shadowBlur = 3;
-      ctx.fill();
-      ctx.shadowBlur = 0;
+      for (let i = 0; i < 3; i++) {
+        const angle = (i * Math.PI) / 3;
+        const dx = Math.cos(angle) * f.r;
+        const dy = Math.sin(angle) * f.r;
+        ctx.moveTo(-dx, -dy);
+        ctx.lineTo(dx, dy);
+      }
+      ctx.stroke();
+      ctx.restore();
     };
 
     const tick = (t: number) => {
-      ctx.clearRect(0, 0, width, height);
-      for (const f of flakes) {
+      ctx.clearRect(0, 0, width, SNOW_BAND_HEIGHT);
+      flakes = flakes.map((f) => {
         f.y += f.speed;
-        f.x += Math.sin(t / 1600 + f.phase) * f.sway * 0.35;
-        if (f.y > height + 4) {
-          f.y = -4;
-          f.x = Math.random() * width;
-        }
-        drawFlake(f);
-      }
+        f.x += Math.sin(t / 1800 + f.phase) * f.sway * 0.3;
+        f.rotation += f.rotationSpeed;
+        return f.y > f.maxY ? spawn(false) : f;
+      });
+      flakes.forEach(drawFlake);
       raf = requestAnimationFrame(tick);
     };
 
     resize();
     window.addEventListener("resize", resize);
     if (reduced) {
-      // 减少动态效果时只画一层静止的雪点
-      ctx.clearRect(0, 0, width, height);
+      // 减少动态效果时只在顶部带里画一层静止的星形雪花
+      ctx.clearRect(0, 0, width, SNOW_BAND_HEIGHT);
       flakes.forEach(drawFlake);
     } else {
       raf = requestAnimationFrame(tick);
@@ -104,7 +150,13 @@ export function ChristmasSnow() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[70] h-full w-full"
+      className="pointer-events-none fixed left-0 right-0 top-0 z-[70] w-full"
+      style={{
+        height: SNOW_BAND_HEIGHT,
+        // 底部渐隐，和雪花自身淡出叠加，避免带状硬边
+        maskImage: "linear-gradient(to bottom, black 55%, transparent 100%)",
+        WebkitMaskImage: "linear-gradient(to bottom, black 55%, transparent 100%)",
+      }}
     />
   );
 }
