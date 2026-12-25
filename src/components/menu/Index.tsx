@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import consts from "@/src/configs/consts";
 import { useStateContext as useUserstateContext } from "@/src/stores/user";
 import { CloseOutlined } from "@ant-design/icons";
+import { ChristmasLights } from "@/src/components/christmas";
 
 /**
  * 菜单
@@ -28,6 +29,7 @@ export default function Menu() {
         <button onClick={handleClose} className="sm:hidden absolute top-4 right-4 w-12 h-12 flex items-center justify-center bg-white/50 border-2 border-white rounded-full shadow-lg transition-all">
           <CloseOutlined />
         </button>
+        <ChristmasLights />
         <Author />
         <List />
         <Friends className="flex-1" />
