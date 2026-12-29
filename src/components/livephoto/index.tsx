@@ -16,6 +16,19 @@ function isHeic(photo: IPhotosetItem): boolean {
   return /\.(heic|heif)(\?|$)/i.test(photo.url) || /\.(heic|heif)$/i.test(photo.name ?? "");
 }
 
+/**
+ * 配对视频地址：优先用数据里存的 pairedVideoUrl；
+ * 没有就按同名规则推导（IMG_7030.heic -> IMG_7030.mov），
+ * App 上传时图片和视频强制同主文件名。推导错了视频加载失败会自动隐藏。
+ */
+function pairedVideoSrc(photo: IPhotosetItem): string | undefined {
+  if (photo.pairedVideoUrl) return photo.pairedVideoUrl;
+  if (/\.(heic|heif)(\?|$)/i.test(photo.url)) {
+    return photo.url.replace(/\.(heic|heif)(\?|$)/i, ".mov$2");
+  }
+  return undefined;
+}
+
 const convertedCache = new Map<string, Promise<string>>();
 
 function convertHeic(url: string): Promise<string> {
@@ -73,6 +86,7 @@ export function useHeicDisplaySrc(photo: IPhotosetItem | undefined): string | un
  */
 export default function LivePhoto({ photo, className, fit = "contain", showBadge = true }: IProps) {
   const displaySrc = useHeicDisplaySrc(photo);
+  const videoSrc = pairedVideoSrc(photo);
   const [playing, setPlaying] = useState(false);
   const [videoError, setVideoError] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -136,10 +150,10 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
         draggable={false}
         className={cn("absolute inset-0 h-full w-full", fitClass)}
       />
-      {photo.pairedVideoUrl && !videoError ? (
+      {videoSrc && !videoError ? (
         <video
           ref={videoRef}
-          src={photo.pairedVideoUrl}
+          src={videoSrc}
           poster={displaySrc}
           muted
           loop
@@ -153,11 +167,22 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
           )}
         />
       ) : null}
-      {showBadge && photo.pairedVideoUrl ? (
-        <span className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white backdrop-blur-sm">
+      {showBadge && videoSrc && !videoError ? (
+        <button
+          type="button"
+          aria-label={playing ? "停止播放实况" : "播放实况"}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (playing) stopPlayback();
+            else startPlayback();
+          }}
+          onPointerDown={(event) => event.stopPropagation()}
+          className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-white backdrop-blur-sm transition-colors hover:bg-black/65"
+        >
           <span className={cn("h-1.5 w-1.5 rounded-full bg-white", playing && "animate-pulse")} />
           LIVE
-        </span>
+        </button>
       ) : null}
     </div>
   );
