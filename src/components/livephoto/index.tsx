@@ -51,22 +51,44 @@ function convertHeic(url: string): Promise<string> {
  * 显示不了（Chrome 等）就转 JPEG。主图和模糊背景共用同一份转换结果，
  * 不然背景直接用 HEIC 原图在 Chrome 里是白的。
  */
+/**
+ * OSS 图片处理直出 JPG：服务端转好、CDN 缓存，比浏览器里下载 2MB HEIC
+ * 再用 wasm 解码快得多。只对自家 OSS 域名用，其他地址走原图/本地转换。
+ */
+function ossJpegSrc(url: string): string | undefined {
+  try {
+    const parsed = new URL(url);
+    if (!parsed.hostname.endsWith(".oss.200011.net") && parsed.hostname !== "blog.oss.200011.net") {
+      return undefined;
+    }
+    parsed.searchParams.set("x-oss-process", "image/resize,w_1600/format,jpg");
+    return parsed.toString();
+  } catch {
+    return undefined;
+  }
+}
+
 export function useHeicDisplaySrc(photo: IPhotosetItem | undefined): string | undefined {
   const [src, setSrc] = useState(photo?.url);
   useEffect(() => {
-    setSrc(photo?.url);
-    if (!photo || !isHeic(photo)) return;
+    if (!photo || !isHeic(photo)) {
+      setSrc(photo?.url);
+      return;
+    }
+    const processed = ossJpegSrc(photo.url);
+    setSrc(processed ?? photo.url);
     let cancelled = false;
     const probe = new Image();
     probe.onload = () => {};
     probe.onerror = () => {
+      // OSS 处理失败或浏览器连原图也显示不了时，退回本地转换
       convertHeic(photo.url)
         .then((objectUrl) => {
           if (!cancelled) setSrc(objectUrl);
         })
         .catch(() => {});
     };
-    probe.src = photo.url;
+    probe.src = processed ?? photo.url;
     return () => {
       cancelled = true;
     };
@@ -89,12 +111,14 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
   const videoSrc = pairedVideoSrc(photo);
   const [playing, setPlaying] = useState(false);
   const [videoError, setVideoError] = useState(false);
+  const [videoLoading, setVideoLoading] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const pressStartRef = useRef(0);
 
   useEffect(() => {
     setVideoError(false);
     setPlaying(false);
+    setVideoLoading(false);
   }, [photo.url, photo.pairedVideoUrl]);
 
   const startPlayback = useCallback(() => {
@@ -104,11 +128,15 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
     // 一次 play() 被拒不该把动效永久关掉
     if (videoError) video.load();
     setVideoError(false);
+    if (video.readyState < 3) setVideoLoading(true);
     if (video.readyState >= 1) video.currentTime = 0;
     video
       .play()
       .then(() => setPlaying(true))
-      .catch(() => setPlaying(false));
+      .catch(() => {
+        setPlaying(false);
+        setVideoLoading(false);
+      });
   }, [videoError]);
 
   const stopPlayback = useCallback(() => {
@@ -159,8 +187,14 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
           muted
           loop
           playsInline
-          preload="auto"
-          onError={() => setVideoError(true)}
+          preload="metadata"
+          onWaiting={() => setVideoLoading(true)}
+          onCanPlay={() => setVideoLoading(false)}
+          onPlaying={() => setVideoLoading(false)}
+          onError={() => {
+            setVideoError(true);
+            setVideoLoading(false);
+          }}
           className={cn(
             "absolute inset-0 h-full w-full transition-opacity duration-200",
             fitClass,
@@ -181,7 +215,11 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
           onPointerDown={(event) => event.stopPropagation()}
           className="absolute right-3 bottom-8 z-10 flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-white backdrop-blur-sm transition-colors hover:bg-black/65"
         >
-          <span className={cn("h-1.5 w-1.5 rounded-full bg-white", playing && "animate-pulse")} />
+          {videoLoading ? (
+            <span className="h-3 w-3 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+          ) : (
+            <span className={cn("h-1.5 w-1.5 rounded-full bg-white", playing && "animate-pulse")} />
+          )}
           LIVE
         </button>
       ) : null}
