@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { useStateContext as useMomentStateContext } from '@/src/stores/moment';
 import { EMomentType, type EMomentType as TMomentType } from '@/src/types/moment';
 
+import { isHeic, ossJpegSrc, pairedVideoSrc } from '@/src/components/livephoto';
 import MomentFeedControls from './MomentFeedControls';
 import MomentFeedLoading from './MomentFeedLoading';
 import ImageMomentPanel from './renderers/ImageMomentPanel';
@@ -24,6 +25,24 @@ export default function MomentSpotlightView() {
     live: (key) => (currentMoment ? <LiveMomentPanel key={key} item={currentMoment} /> : <></>),
     music: (key) => (currentMoment ? <MusicMomentPanel key={key} item={currentMoment} /> : <></>),
   };
+
+  // 预加载相邻 moment 的图片和实况视频，切换过去不用等加载
+  useEffect(() => {
+    const neighbors = [state.momentList[state.currentIndex - 1], state.momentList[state.currentIndex + 1]];
+    for (const moment of neighbors) {
+      for (const photo of moment?.attributes?.photosets ?? []) {
+        const img = new Image();
+        img.src = isHeic(photo) ? (ossJpegSrc(photo.url) ?? photo.url) : photo.url;
+        const videoSrc = pairedVideoSrc(photo);
+        if (videoSrc) {
+          const video = document.createElement('video');
+          video.preload = 'auto';
+          video.muted = true;
+          video.src = videoSrc;
+        }
+      }
+    }
+  }, [state.currentIndex, state.momentList]);
 
   const currentMomentType = useMemo<TMomentType>(() => {
     if (currentMoment?.attributes?.type) {

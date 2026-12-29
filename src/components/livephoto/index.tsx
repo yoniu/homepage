@@ -12,7 +12,7 @@ interface IProps {
   showBadge?: boolean;
 }
 
-function isHeic(photo: IPhotosetItem): boolean {
+export function isHeic(photo: IPhotosetItem): boolean {
   return /\.(heic|heif)(\?|$)/i.test(photo.url) || /\.(heic|heif)$/i.test(photo.name ?? "");
 }
 
@@ -21,7 +21,7 @@ function isHeic(photo: IPhotosetItem): boolean {
  * 没有就按同名规则推导（IMG_7030.heic -> IMG_7030.mov），
  * App 上传时图片和视频强制同主文件名。推导错了视频加载失败会自动隐藏。
  */
-function pairedVideoSrc(photo: IPhotosetItem): string | undefined {
+export function pairedVideoSrc(photo: IPhotosetItem): string | undefined {
   if (photo.pairedVideoUrl) return photo.pairedVideoUrl;
   if (/\.(heic|heif)(\?|$)/i.test(photo.url)) {
     return photo.url.replace(/\.(heic|heif)(\?|$)/i, ".mov$2");
@@ -55,7 +55,7 @@ function convertHeic(url: string): Promise<string> {
  * OSS 图片处理直出 JPG：服务端转好、CDN 缓存，比浏览器里下载 2MB HEIC
  * 再用 wasm 解码快得多。只对自家 OSS 域名用，其他地址走原图/本地转换。
  */
-function ossJpegSrc(url: string): string | undefined {
+export function ossJpegSrc(url: string): string | undefined {
   try {
     const parsed = new URL(url);
     if (!parsed.hostname.endsWith(".oss.200011.net") && parsed.hostname !== "blog.oss.200011.net") {
