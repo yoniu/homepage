@@ -16,6 +16,51 @@ function isHeic(photo: IPhotosetItem): boolean {
   return /\.(heic|heif)(\?|$)/i.test(photo.url) || /\.(heic|heif)$/i.test(photo.name ?? "");
 }
 
+const convertedCache = new Map<string, Promise<string>>();
+
+function convertHeic(url: string): Promise<string> {
+  let cached = convertedCache.get(url);
+  if (!cached) {
+    cached = (async () => {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const { heicTo } = await import("heic-to");
+      const jpeg = await heicTo({ blob, type: "image/jpeg", quality: 0.9 });
+      return URL.createObjectURL(jpeg);
+    })();
+    convertedCache.set(url, cached);
+  }
+  return cached;
+}
+
+/**
+ * HEIC 静态图的可显示地址：浏览器能原生显示（Safari）就用原图，
+ * 显示不了（Chrome 等）就转 JPEG。主图和模糊背景共用同一份转换结果，
+ * 不然背景直接用 HEIC 原图在 Chrome 里是白的。
+ */
+export function useHeicDisplaySrc(photo: IPhotosetItem | undefined): string | undefined {
+  const [src, setSrc] = useState(photo?.url);
+  useEffect(() => {
+    setSrc(photo?.url);
+    if (!photo || !isHeic(photo)) return;
+    let cancelled = false;
+    const probe = new Image();
+    probe.onload = () => {};
+    probe.onerror = () => {
+      convertHeic(photo.url)
+        .then((objectUrl) => {
+          if (!cancelled) setSrc(objectUrl);
+        })
+        .catch(() => {});
+    };
+    probe.src = photo.url;
+    return () => {
+      cancelled = true;
+    };
+  }, [photo?.url, photo?.name]);
+  return src;
+}
+
 /**
  * Live Photo 展示：静态图打底，悬停（桌面）或长按（触屏）播放配对视频，
  * 松开回到静态图，和 iOS 相册的手感一致。
@@ -27,50 +72,29 @@ function isHeic(photo: IPhotosetItem): boolean {
  *   播不了就保持静态图，不报错、不白屏。以后后端生成 MP4 派生文件可彻底解决。
  */
 export default function LivePhoto({ photo, className, fit = "contain", showBadge = true }: IProps) {
-  const [displaySrc, setDisplaySrc] = useState(photo.url);
+  const displaySrc = useHeicDisplaySrc(photo);
   const [playing, setPlaying] = useState(false);
   const [videoError, setVideoError] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const pressStartRef = useRef(0);
-  const convertedUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
-    setDisplaySrc(photo.url);
     setVideoError(false);
     setPlaying(false);
   }, [photo.url, photo.pairedVideoUrl]);
 
-  useEffect(
-    () => () => {
-      if (convertedUrlRef.current) URL.revokeObjectURL(convertedUrlRef.current);
-    },
-    []
-  );
-
-  const handleImageError = useCallback(async () => {
-    if (!isHeic(photo) || convertedUrlRef.current) return;
-    try {
-      const response = await fetch(photo.url);
-      const blob = await response.blob();
-      const { heicTo } = await import("heic-to");
-      const jpeg = await heicTo({ blob, type: "image/jpeg", quality: 0.9 });
-      const objectUrl = URL.createObjectURL(jpeg);
-      convertedUrlRef.current = objectUrl;
-      setDisplaySrc(objectUrl);
-    } catch {
-      // 转不了就留着原图，Safari 等支持 HEIC 的浏览器仍能看
-    }
-  }, [photo]);
-
   const startPlayback = useCallback(() => {
     const video = videoRef.current;
-    if (!video || videoError) return;
-    video.currentTime = 0;
+    if (!video) return;
+    // 之前失败过也重试：Safari 首次悬停时视频可能还没加载好，
+    // 一次 play() 被拒不该把动效永久关掉
+    setVideoError(false);
+    if (video.readyState >= 1) video.currentTime = 0;
     video
       .play()
       .then(() => setPlaying(true))
-      .catch(() => setVideoError(true));
-  }, [videoError]);
+      .catch(() => setPlaying(false));
+  }, []);
 
   const stopPlayback = useCallback(() => {
     const video = videoRef.current;
@@ -110,7 +134,6 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
         src={displaySrc}
         alt={photo.name ?? "实况照片"}
         draggable={false}
-        onError={handleImageError}
         className={cn("absolute inset-0 h-full w-full", fitClass)}
       />
       {photo.pairedVideoUrl && !videoError ? (
@@ -121,7 +144,7 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="auto"
           onError={() => setVideoError(true)}
           className={cn(
             "absolute inset-0 h-full w-full transition-opacity duration-200",

@@ -7,7 +7,7 @@ import {
   resolveImageFixedText,
 } from '@/src/components/editor/fixedText';
 import { ShowPlainContent } from '@/src/components/editor/plainContent';
-import LivePhoto from '@/src/components/livephoto';
+import LivePhoto, { useHeicDisplaySrc } from '@/src/components/livephoto';
 import dayFormat from '@/src/utils/dayFormat';
 
 export interface ILiveItem {
@@ -36,6 +36,7 @@ export default function LiveMomentPanel({ item }: IProps) {
   }, [item.id, photosets.length]);
 
   const current = photosets[currentIndex];
+  const backgroundSrc = useHeicDisplaySrc(current);
   const currentFixedText = useMemo(() => {
     return resolveImageFixedText(
       current,
@@ -54,7 +55,7 @@ export default function LiveMomentPanel({ item }: IProps) {
         <div className="absolute top-0 left-0 w-full h-full overflow-hidden flex items-center justify-center">
           {current ? (
             <img
-              src={current.url}
+              src={backgroundSrc}
               alt="background"
               className="absolute w-full h-full object-cover transform scale-125 blur"
               onError={(event) => {
