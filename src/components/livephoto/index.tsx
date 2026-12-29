@@ -113,13 +113,38 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
   const [videoError, setVideoError] = useState(false);
   const [videoLoading, setVideoLoading] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [preloadVideo, setPreloadVideo] = useState(false);
   const pressStartRef = useRef(0);
 
   useEffect(() => {
     setVideoError(false);
     setPlaying(false);
     setVideoLoading(false);
+    setPreloadVideo(false);
   }, [photo.url, photo.pairedVideoUrl]);
+
+  // 预加载：卡片快进视口时就把配对视频拉下来，悬停/长按时直接播，
+  // 不用等加载。离得远的卡片不拉，省流量。
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !videoSrc) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setPreloadVideo(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "600px" },
+    );
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [videoSrc]);
+
+  useEffect(() => {
+    if (preloadVideo) videoRef.current?.load();
+  }, [preloadVideo]);
 
   const startPlayback = useCallback(() => {
     const video = videoRef.current;
@@ -152,6 +177,7 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
 
   return (
     <div
+      ref={containerRef}
       className={cn("relative h-full w-full select-none overflow-hidden", className)}
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") startPlayback();
@@ -187,7 +213,7 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
           muted
           loop
           playsInline
-          preload="metadata"
+          preload={preloadVideo ? "auto" : "metadata"}
           onWaiting={() => setVideoLoading(true)}
           onCanPlay={() => setVideoLoading(false)}
           onPlaying={() => setVideoLoading(false)}
