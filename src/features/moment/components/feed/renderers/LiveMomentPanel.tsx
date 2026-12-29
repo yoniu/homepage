@@ -58,9 +58,6 @@ export default function LiveMomentPanel({ item }: IProps) {
               src={backgroundSrc}
               alt="background"
               className="absolute w-full h-full object-cover transform scale-125 blur"
-              onError={(event) => {
-                event.currentTarget.style.display = 'none';
-              }}
             />
           ) : null}
           {current ? (
