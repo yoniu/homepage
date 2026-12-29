@@ -31,7 +31,7 @@
     "clsx": "^2.1.1",
     "crypto-js": "^4.2.0",
     "dayjs": "^1.11.13",
-    "heic2any": "^0.0.4",
+    "heic-to": "^1.6.7",
     "howler": "^2.2.4",
     "lucide-react": "^0.454.0",
     "markdown-it": "^14.1.0",
