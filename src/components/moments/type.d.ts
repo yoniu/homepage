@@ -86,6 +86,9 @@ declare interface IPhotosetItem {
   type: string;
   name: string;
   fixedText?: IFixedTextItem[];
+  /** Live Photo 配对视频（App 上传时写入，普通照片没有） */
+  pairedVideoUrl?: string;
+  pairedVideoId?: number;
 }
 
 declare interface IVideoItem {
