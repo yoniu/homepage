@@ -21,7 +21,7 @@ function isHeic(photo: IPhotosetItem): boolean {
  * 松开回到静态图，和 iOS 相册的手感一致。
  *
  * 兼容性：
- * - 静态图是 HEIC 时，Chrome 等浏览器显示不了，img 报错后用 heic2any
+ * - 静态图是 HEIC 时，Chrome 等浏览器显示不了，img 报错后用 heic-to（新版 libheif，旧的 heic2any 解不了新 iPhone 的 HEIC）
  *   在浏览器里转成 JPEG 再显示（动态加载，不进首屏包）。
  * - 配对视频是 MOV（HEVC），Safari 能播，Chrome 多半不能；
  *   播不了就保持静态图，不报错、不白屏。以后后端生成 MP4 派生文件可彻底解决。
@@ -52,9 +52,8 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
     try {
       const response = await fetch(photo.url);
       const blob = await response.blob();
-      const heic2any = (await import("heic2any")).default;
-      const converted = await heic2any({ blob, toType: "image/jpeg", quality: 0.9 });
-      const jpeg = Array.isArray(converted) ? converted[0] : converted;
+      const { heicTo } = await import("heic-to");
+      const jpeg = await heicTo({ blob, type: "image/jpeg", quality: 0.9 });
       const objectUrl = URL.createObjectURL(jpeg);
       convertedUrlRef.current = objectUrl;
       setDisplaySrc(objectUrl);
