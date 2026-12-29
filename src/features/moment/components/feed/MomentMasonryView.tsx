@@ -6,6 +6,7 @@ import InfiniteScroll from 'react-infinite-scroll-component';
 import Masonry from 'react-masonry-css';
 
 import MasonryImageItem from '@/src/components/moments/item/masonry/image';
+import MasonryLiveItem from '@/src/components/moments/item/masonry/live';
 import MasonryLoadingItem from '@/src/components/moments/item/masonry/loading';
 import MasonryMusicItem from '@/src/components/moments/item/masonry/music';
 import MasonryTextItem from '@/src/components/moments/item/masonry/text';
@@ -22,7 +23,7 @@ export default function MomentMasonryView() {
     text: (key, item) => <MasonryTextItem key={key} item={item} />,
     image: (key, item) => <MasonryImageItem key={key} item={item} />,
     video: (key, item) => <MasonryVideoItem key={key} item={item} />,
-    live: (key) => <div key={key}>live</div>,
+    live: (key, item) => <MasonryLiveItem key={key} item={item} />,
     music: (key, item) => <MasonryMusicItem key={key} item={item} />,
   };
 

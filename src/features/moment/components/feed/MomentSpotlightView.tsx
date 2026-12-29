@@ -8,6 +8,7 @@ import { EMomentType, type EMomentType as TMomentType } from '@/src/types/moment
 import MomentFeedControls from './MomentFeedControls';
 import MomentFeedLoading from './MomentFeedLoading';
 import ImageMomentPanel from './renderers/ImageMomentPanel';
+import LiveMomentPanel from './renderers/LiveMomentPanel';
 import MusicMomentPanel from './renderers/MusicMomentPanel';
 import TextMomentPanel from './renderers/TextMomentPanel';
 import VideoMomentPanel from './renderers/VideoMomentPanel';
@@ -20,7 +21,7 @@ export default function MomentSpotlightView() {
     text: (key) => (currentMoment ? <TextMomentPanel key={key} item={currentMoment} /> : <></>),
     image: (key) => (currentMoment ? <ImageMomentPanel key={key} item={currentMoment} /> : <></>),
     video: (key) => (currentMoment ? <VideoMomentPanel key={key} item={currentMoment} /> : <></>),
-    live: (key) => <div key={key}>live</div>,
+    live: (key) => (currentMoment ? <LiveMomentPanel key={key} item={currentMoment} /> : <></>),
     music: (key) => (currentMoment ? <MusicMomentPanel key={key} item={currentMoment} /> : <></>),
   };
 

@@ -7,6 +7,7 @@ import Menu from "@/src/components/menu/Index";
 import MomentDetailControls from "@/src/features/moment/components/detail/MomentDetailControls";
 import MomentFeedLoading from "@/src/features/moment/components/feed/MomentFeedLoading";
 import ImageMomentPanel from "@/src/features/moment/components/feed/renderers/ImageMomentPanel";
+import LiveMomentPanel from "@/src/features/moment/components/feed/renderers/LiveMomentPanel";
 import MusicMomentPanel from "@/src/features/moment/components/feed/renderers/MusicMomentPanel";
 import TextMomentPanel from "@/src/features/moment/components/feed/renderers/TextMomentPanel";
 import VideoMomentPanel from "@/src/features/moment/components/feed/renderers/VideoMomentPanel";
@@ -28,7 +29,7 @@ function Moment() {
     text: () => item ? <TextMomentPanel key={item.id} item={item} /> : <></>,
     image: () => item ? <ImageMomentPanel key={item.id} item={item} /> : <></>,
     video: () => item ? <VideoMomentPanel key={item.id} item={item} /> : <></>,
-    live: () => item ? <div key={item.id}>live</div> : <></>,
+    live: () => item ? <LiveMomentPanel key={item.id} item={item} /> : <></>,
     music: () => item ? <MusicMomentPanel key={item.id} item={item} /> : <></>,
   }
 

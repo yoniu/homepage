@@ -10,7 +10,7 @@ export default function SelectType() {
     { label: '文章', value: EMomentType.Text },
     { label: '图片', value: EMomentType.Image },
     { label: '视频', value: EMomentType.Video },
-    { label: 'livephoto (未完成)', value: EMomentType.Live },
+    { label: '实况照片', value: EMomentType.Live },
     { label: '音乐', value: EMomentType.Music },
   ];
 
