@@ -102,13 +102,14 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
     if (!video) return;
     // 之前失败过也重试：Safari 首次悬停时视频可能还没加载好，
     // 一次 play() 被拒不该把动效永久关掉
+    if (videoError) video.load();
     setVideoError(false);
     if (video.readyState >= 1) video.currentTime = 0;
     video
       .play()
       .then(() => setPlaying(true))
       .catch(() => setPlaying(false));
-  }, []);
+  }, [videoError]);
 
   const stopPlayback = useCallback(() => {
     const video = videoRef.current;
@@ -150,7 +151,7 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
         draggable={false}
         className={cn("absolute inset-0 h-full w-full", fitClass)}
       />
-      {videoSrc && !videoError ? (
+      {videoSrc ? (
         <video
           ref={videoRef}
           src={videoSrc}
@@ -167,7 +168,7 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
           )}
         />
       ) : null}
-      {showBadge && videoSrc && !videoError ? (
+      {showBadge && videoSrc ? (
         <button
           type="button"
           aria-label={playing ? "停止播放实况" : "播放实况"}
@@ -178,7 +179,7 @@ export default function LivePhoto({ photo, className, fit = "contain", showBadge
             else startPlayback();
           }}
           onPointerDown={(event) => event.stopPropagation()}
-          className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-white backdrop-blur-sm transition-colors hover:bg-black/65"
+          className="absolute right-3 bottom-8 z-10 flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-white backdrop-blur-sm transition-colors hover:bg-black/65"
         >
           <span className={cn("h-1.5 w-1.5 rounded-full bg-white", playing && "animate-pulse")} />
           LIVE
